@@ -1,0 +1,33 @@
+# Castle of Illusion port: files that never belong in the repository.
+
+# macOS
+.DS_Store
+._*
+
+# Xcode: per-user state and build output (builds go to DerivedData)
+xcuserdata/
+*.xcuserstate
+build/
+DerivedData/
+*.xcresult
+*.xcarchive
+*.dSYM/
+*.dSYM.zip
+
+# Swift Package Manager (the project uses no packages)
+.build/
+.swiftpm/
+
+# Claude Code's personal settings
+.claude/settings.local.json
+
+# The game itself. It is copyrighted: every player brings their own copy,
+# and coirecomp writes the translated C into DerivedData at build time.
+# These lines only guard against a copy landing in the tree by mistake.
+*.app
+*.pak
+Metagame.dat
+coigen/
+coi_gen.h
+coi_gen_*.c
+coi_gen_report.txt
