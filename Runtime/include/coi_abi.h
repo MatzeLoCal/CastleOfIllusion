@@ -155,6 +155,9 @@ int coi_input_key_down(uint32_t dik);
 // Hooked game functions (coirecomp TranslationSet.hooks): calls go to the native hook, which runs
 // the translated original through these (generated in coi_gen_tables.c).
 void coi_hook_SendTriggerMessage_original(coi_cpu *cpu);
+void coi_hook_CameraSet_original(coi_cpu *cpu);
+void coi_hook_PlayerUpdate_original(coi_cpu *cpu);
+void coi_hook_SkinnedMeshDraw_original(coi_cpu *cpu);
 
 // Display settings (Swift, Runtime/Display/DisplayOptions.swift): what Feral's CMacGame kept.
 /// The saved width, height and antialiasing; returns 1 for full screen.

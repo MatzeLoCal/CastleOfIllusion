@@ -144,6 +144,14 @@ enum GamePads {
             connected = true
             state.buttons |= scriptedButtons
         }
+        // First person: W A S D as the left stick (relative to the view), on pad 0 from the first use.
+        if index == 0, FirstPerson.padConnected {
+            connected = true
+            if FirstPerson.stickX != 0 || FirstPerson.stickY != 0 {
+                state.thumbLX = FirstPerson.stickX
+                state.thumbLY = FirstPerson.stickY
+            }
+        }
         guard connected else { return nil }
         if state != last[index] {
             last[index] = state
@@ -188,8 +196,13 @@ func nXInputSetState(_ cpu: UnsafeMutablePointer<coi_cpu>?) {
 /// `COI_PRESS=frame:KEY[:frames],frame:PAD_A[:frames],…` presses a key (DIK name, or 0x.. scan
 /// code) or a pad 0 button from that presented frame, for 8 frames unless a count is given. For
 /// headless runs that must get past "Press START or ENTER", or walk Mickey somewhere.
+/// `MOUSE_LEFT`, `MOUSE_RIGHT`, `MOUSE_UP` and `MOUSE_DOWN` move the mouse 8 points a frame
+/// (first-person mouse look); W A S D go where the window sends them (FirstPerson.key first).
 enum ScriptedInput {
-    private struct Press { var frame: UInt64; var length: UInt64; var key: UInt32?; var button: UInt16 }
+    private struct Press { var frame: UInt64; var length: UInt64; var key: UInt32?; var button: UInt16; var mouse = (x: 0.0, y: 0.0) }
+    private static let mouseMoves: [String: (x: Double, y: Double)] = [
+        "MOUSE_LEFT": (-8, 0), "MOUSE_RIGHT": (8, 0), "MOUSE_UP": (0, -8), "MOUSE_DOWN": (0, 8),
+    ]
     nonisolated(unsafe) private static var presses: [Press] = {
         guard let spec = ProcessInfo.processInfo.environment["COI_PRESS"] else { return [] }
         var result: [Press] = []
@@ -198,7 +211,9 @@ enum ScriptedInput {
             guard parts.count == 2 || parts.count == 3, let frame = UInt64(parts[0]) else { continue }
             let length = parts.count == 3 ? UInt64(parts[2]) ?? 8 : 8
             let name = parts[1].uppercased()
-            if name.hasPrefix("PAD_"), let bit = XInputButton.names[String(name.dropFirst(4))] {
+            if let move = mouseMoves[name] {
+                result.append(Press(frame: frame, length: length, key: nil, button: 0, mouse: move))
+            } else if name.hasPrefix("PAD_"), let bit = XInputButton.names[String(name.dropFirst(4))] {
                 result.append(Press(frame: frame, length: length, key: nil, button: bit))
                 GamePads.scripted = true
             } else if let dik = KeyboardMap.names[name] ?? (name.hasPrefix("0X") ? UInt32(name.dropFirst(2), radix: 16) : nil) {
@@ -218,9 +233,13 @@ enum ScriptedInput {
             let held = n >= p.frame && n < p.frame + p.length
             if let key = p.key {
                 if n == p.frame { coi_log_text("COI_PRESS: key 0x\(String(key, radix: 16)) down at frame \(n)") }
-                if n == p.frame || n == p.frame + p.length { coi_input_set_key(key, held ? 1 : 0) }
+                if n == p.frame || n == p.frame + p.length, !FirstPerson.key(key, down: held) {
+                    coi_input_set_key(key, held ? 1 : 0)
+                }
             } else if held {
                 buttons |= p.button
+                FirstPerson.mouseX += p.mouse.x
+                FirstPerson.mouseY += p.mouse.y
             }
         }
         GamePads.scriptedButtons = buttons

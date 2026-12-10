@@ -105,6 +105,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
 
+        let viewMenu = NSMenu(title: "View")
+        let firstPerson = viewMenu.addItem(withTitle: "First-Person Camera", action: #selector(toggleFirstPerson(_:)), keyEquivalent: "p")
+        firstPerson.keyEquivalentModifierMask = [.command, .control]
+        firstPerson.target = self
+        firstPerson.state = FirstPerson.enabled ? .on : .off
+        let viewItem = NSMenuItem()
+        viewItem.submenu = viewMenu
+        mainMenu.addItem(viewItem)
+
         let controllerMenu = NSMenu(title: "Controller")
         let testRumble = controllerMenu.addItem(withTitle: "Test Rumble", action: #selector(testRumble(_:)), keyEquivalent: "")
         testRumble.target = self
@@ -170,6 +179,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSSound.beep()
             return
         }
+    }
+
+    /// View ▸ First-Person Camera (an experiment, Runtime/Game/FirstPerson.swift): the game thread
+    /// picks the switch up on its next frame; the window locks or frees the pointer for mouse look.
+    @objc private func toggleFirstPerson(_ sender: NSMenuItem) {
+        FirstPerson.enabled.toggle()
+        sender.state = FirstPerson.enabled ? .on : .off
+        gameView?.updatePointerLock()
+        coi_log_text("FirstPerson: \(FirstPerson.enabled ? "on" : "off") (View menu)")
     }
 }
 

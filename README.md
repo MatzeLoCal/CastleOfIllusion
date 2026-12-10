@@ -44,7 +44,8 @@ sound, music, saves and controllers.
 
 **Deliberate changes from the original:**
 - **Mouse pointer:** the game takes no mouse input, so the pointer is hidden while it is over the
-  game window. Over the title bar, the menu bar and other apps it is the normal arrow.
+  game window. Over the title bar, the menu bar and other apps it is the normal arrow. The
+  optional first-person camera (see Controls) uses the mouse to look around.
 - **Key-press hints** ("Press Space to jump", "Press Esc to skip") fade after 30 seconds. The
   original kept them on screen until Mickey left the hint's area or the cutscene ended. Menu
   prompts are unchanged.
@@ -116,11 +117,32 @@ Return confirms. Esc goes back, pauses, or skips a cutscene.
 | Shortcut | Action |
 | --- | --- |
 | ⌃⌘F | Full screen |
+| ⌃⌘P | First-person camera on or off |
 | ⌘M | Minimise |
 | ⌘H | Hide |
 | ⌘Q | Quit |
 
 The window title shows the frame rate.
+
+### First-person camera (experimental)
+
+**View ▸ First-Person Camera** (⌃⌘P) puts the camera in Mickey's head. It is off by default,
+and the game is unchanged while it is off.
+
+| Input | In first person |
+| --- | --- |
+| Mouse | Looks around. The pointer is locked to the window while first person is on; switching to another app frees it. |
+| W, A, S, D | Move relative to where you look. On the side-scrolling paths Mickey still only moves along the path. |
+| C | Ducks, like ↓ or the stick held down. |
+| Left click | Throws. |
+| Arrow keys, Space, Ctrl, pads | As usual. In the 3D areas the game makes them relative to the view. |
+
+Until you move the mouse, the view simply turns with Mickey. The view sinks while Mickey ducks
+or slides. As in the original, he can only duck on the side-scrolling paths, not in the 3D
+areas. Cutscenes, level starts, deaths and respawns keep the game's own camera.
+
+The levels were built to be seen from the side, so first person shows their edges and missing
+backs, and the forest's light shafts can turn the view almost white up close.
 
 ## How it works
 

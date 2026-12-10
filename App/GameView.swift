@@ -7,7 +7,8 @@ import QuartzCore
 ///
 /// The mouse pointer is invisible over the view while the window is key: the game takes no mouse
 /// input (DirectInput's mouse reports no movement). Over the title bar, the menu bar and other
-/// apps it is the normal arrow.
+/// apps it is the normal arrow. With the first-person camera on (Runtime/Game/FirstPerson.swift)
+/// the window locks the pointer while it is key, and the mouse turns the view.
 final class GameView: NSView {
     let metalLayer = CAMetalLayer()
 
@@ -93,19 +94,73 @@ final class GameView: NSView {
 
     private func key(_ code: UInt16, down: Bool) {
         guard let dik = KeyboardMap.dik[code] else { return }
+        if FirstPerson.key(dik, down: down) { return }
         coi_input_set_key(dik, down ? 1 : 0)
+    }
+
+    // MARK: First person: mouse look and click to throw
+
+    private var pointerLocked = false
+    private var clickThrows = false
+
+    /// Locks the pointer (centred in the view) while first person is on and the window is key, so
+    /// the mouse only turns the view; unlocks it otherwise. Called on key changes and by the View menu.
+    func updatePointerLock() {
+        let lock = FirstPerson.enabled && (window?.isKeyWindow ?? false)
+        guard lock != pointerLocked else { return }
+        pointerLocked = lock
+        if lock, let window, let primary = NSScreen.screens.first {
+            let rect = window.convertToScreen(convert(bounds, to: nil))
+            CGWarpMouseCursorPosition(CGPoint(x: rect.midX, y: primary.frame.maxY - rect.midY))   // Quartz: y down
+        }
+        CGAssociateMouseAndMouseCursorPosition(lock ? 0 : 1)
+        coi_log_text("Window: pointer \(lock ? "locked for mouse look" : "free")")
+        if !lock, clickThrows {
+            clickThrows = false
+            coi_input_set_key(0x1D, 0)
+        }
+    }
+
+    override func mouseMoved(with event: NSEvent) { look(event) }
+    override func mouseDragged(with event: NSEvent) { look(event) }
+    override func rightMouseDragged(with event: NSEvent) { look(event) }
+    override func otherMouseDragged(with event: NSEvent) { look(event) }
+
+    private func look(_ event: NSEvent) {
+        guard pointerLocked else { return }
+        FirstPerson.mouseX += Double(event.deltaX)
+        FirstPerson.mouseY += Double(event.deltaY)
+    }
+
+    /// A left click throws (Ctrl, the default layout's throw key) while the camera is in Mickey's head.
+    override func mouseDown(with event: NSEvent) {
+        guard pointerLocked, FirstPerson.active else { return }
+        clickThrows = true
+        coi_input_set_key(0x1D, 1)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard clickThrows else { return }
+        clickThrows = false
+        coi_input_set_key(0x1D, 0)
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         NotificationCenter.default.removeObserver(self)
         guard let window else { return }
+        window.acceptsMouseMovedEvents = true
         // Keys held while the window loses focus would otherwise stay down for the game.
-        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { _ in
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
             coi_input_clear_keys()
+            FirstPerson.releaseKeys()
+            MainActor.assumeIsolated { self?.updatePointerLock() }
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.hideCursorIfInside() }
+            MainActor.assumeIsolated {
+                self?.hideCursorIfInside()
+                self?.updatePointerLock()
+            }
         }
         window.makeFirstResponder(self)
     }

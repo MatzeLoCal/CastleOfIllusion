@@ -41,6 +41,10 @@ enum TranslationSet {
         // Key-press hints time out (Runtime/Game/PromptTimeOut.swift).
         "__ZN2oz31UIMessageTriggerRouterComponent18SendTriggerMessageEPNS_6EntityEPNS0_18TriggerMessageTypeE":
             "coi_hook_SendTriggerMessage",
+        // First-person camera (Runtime/Game/FirstPerson.swift).
+        "__ZN2oz6Camera3SetENS_7Vector3ES1_S1_f": "coi_hook_CameraSet",
+        "__ZN2oz15PlayerComponent6UpdateEf": "coi_hook_PlayerUpdate",
+        "__ZN2oz20SkinnedMeshComponent4DrawEi": "coi_hook_SkinnedMeshDraw",
     ]
 
     /// The reason a function is replaced natively, or nil when it is translated.
